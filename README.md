@@ -16,6 +16,8 @@ eim-bin/             # mirror of the AUR package directory (tracked files only)
 snander/             # mirror of the AUR package directory (tracked files only)
 hp-charge-limit-rs/  # mirror of the AUR package directory (tracked files only)
 hp-charge-limit-rs-bin/ # mirror of the AUR package directory (tracked files only)
+tlp-ui-rs/           # mirror of the AUR package directory (tracked files only)
+tlp-ui-rs-bin/       # mirror of the AUR package directory (tracked files only)
 .github/workflows/   # update workflow
 ```
 
@@ -99,6 +101,45 @@ The `.zip` release artifacts, `pkg/`, `src/`, and `icon.png` are not tracked
   resets `pkgrel=1`, refreshes the per-arch `sha256sums_*` blocks via
   `updpkgsums`, regenerates `.SRCINFO`, then CI commits the change here and
   pushes the updated tracked package files to the AUR package repository.
+
+### tlp-ui-rs
+
+- **AUR package:**
+  [`tlp-ui-rs`](https://aur.archlinux.org/packages/tlp-ui-rs)
+  (built from source with `cargo`)
+- **Upstream source:** GitHub release tag from
+  [`kralonur/tlp-ui-rs`](https://github.com/kralonur/tlp-ui-rs),
+  tracked via [aur-updater](https://github.com/kralonur/aur-updater)
+  `source = "github_release"`.
+- **Version detection:** latest non-prerelease GitHub release tag, with the `v`
+  prefix stripped (e.g. `v0.1.0` -> `0.1.0`).
+- **Architecture:** `x86_64`.
+- **Mirrored files** under `tlp-ui-rs/`:
+  - `PKGBUILD`
+  - `.SRCINFO`
+- **Update path:** when a new release appears, `aur-updater` bumps `pkgver`,
+  resets `pkgrel=1`, refreshes the source tarball checksum, regenerates
+  `.SRCINFO`, then CI commits the change here and pushes the updated tracked
+  package files to the AUR package repository.
+
+### tlp-ui-rs-bin
+
+- **AUR package:**
+  [`tlp-ui-rs-bin`](https://aur.archlinux.org/packages/tlp-ui-rs-bin)
+  (prebuilt glibc binary from the release archive; conflicts with `tlp-ui-rs`)
+- **Upstream source:** release archive from
+  [`kralonur/tlp-ui-rs`](https://github.com/kralonur/tlp-ui-rs),
+  tracked via [aur-updater](https://github.com/kralonur/aur-updater)
+  `source = "github_release"`.
+- **Version detection:** same as `tlp-ui-rs`.
+- **Architecture:** `x86_64`.
+- **Mirrored files** under `tlp-ui-rs-bin/`:
+  - `PKGBUILD`
+  - `.SRCINFO`
+- **Update path:** when a new release appears, `aur-updater` bumps `pkgver`,
+  resets `pkgrel=1`, refreshes the `sha256sums_x86_64` block via `updpkgsums`,
+  regenerates `.SRCINFO`, then CI commits the change here and pushes the
+  updated tracked package files to the AUR package repository.
 
 The update workflow processes every package configured in `packages.toml`,
 creates a separate maintenance-repository commit for each changed package, and

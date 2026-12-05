@@ -29,3 +29,19 @@ source = "github_release"
 repo = "kralonur/hp-charge-limit-rs"
 strip_prefixes = ["v"]
 reset_pkgrel = true
+
+[[package]]
+name = "tlp-ui-rs"
+path = "tlp-ui-rs"
+source = "github_release"
+repo = "kralonur/tlp-ui-rs"
+strip_prefixes = ["v"]
+reset_pkgrel = true
+
+[[package]]
+name = "tlp-ui-rs-bin"
+path = "tlp-ui-rs-bin"
+source = "github_release"
+repo = "kralonur/tlp-ui-rs"
+strip_prefixes = ["v"]
+reset_pkgrel = true
