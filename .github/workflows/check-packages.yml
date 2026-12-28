@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: check-packages-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   recipes:
     runs-on: ubuntu-24.04
@@ -69,7 +73,9 @@ jobs:
           # The source package step checks downloads for every supported architecture.
           makepkg --source --noconfirm
           makepkg --cleanbuild --noconfirm
-          namcap PKGBUILD ./*.pkg.tar.zst 2>&1 | tee ../namcap.log
+          # The generated debug package links into the uninstalled main package.
+          GLOBIGNORE="$PACKAGE-debug-*.pkg.tar.zst"
+          namcap PKGBUILD *.pkg.tar.zst 2>&1 | tee ../namcap.log
           if grep -Eq ' E: |^Error:' ../namcap.log; then exit 1; fi
           BUILD
           ARCH

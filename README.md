@@ -181,7 +181,7 @@ bash -n PKGBUILD
 makepkg --printsrcinfo | diff -u .SRCINFO -
 makepkg --source
 makepkg --cleanbuild
-namcap PKGBUILD ./*.pkg.tar.zst
+(GLOBIGNORE="${PWD##*/}-debug-*.pkg.tar.zst"; namcap PKGBUILD *.pkg.tar.zst)
 ```
 
 Use `makepkg --printsrcinfo > .SRCINFO` to refresh changed metadata. Increment
@@ -191,8 +191,10 @@ or formatting. Reset it to 1 on an upstream version bump.
 [Check packages](.github/workflows/check-packages.yml) runs on pull requests.
 It compares the package directories with `packages.toml`, verifies sources for
 all listed architectures, and builds and tests each recipe as an unprivileged
-user in a fresh x86-64 Arch container. Review `namcap` warnings; errors fail
-the job. This workflow has no AUR credentials and does not publish packages.
+user in a fresh x86-64 Arch container. Lint the recipes and runtime packages,
+not auto-generated debug packages: their symlinks point into the uninstalled
+main package. Review `namcap` warnings; errors fail the job. This workflow has
+no AUR credentials and does not publish packages.
 Scheduled updates still use the separate AUR Updates workflow.
 
 ## Secrets
