@@ -34,8 +34,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPDATER_URL: https://github.com/kralonur/aur-updater/releases/download/v0.3.0/aur-updater-x86_64-unknown-linux-musl
-  UPDATER_SHA256: e7c83e01117184794a58a47e7c02b9b262acd1c48c71c0dde5e4aef3b71857a1
+  UPDATER_URL: https://github.com/kralonur/aur-updater/releases/download/v0.4.0/aur-updater-x86_64-unknown-linux-musl
+  UPDATER_SHA256: d63d8a7e6a3f41963b10dbb58317ac9b360d494c6ae16f702e50212cfa1bf2c1
   AUR_PKGSITE: ssh://aur@aur.archlinux.org
   COMMIT_AUTHOR_NAME: "github-actions[bot]"
   COMMIT_AUTHOR_EMAIL: "github-actions[bot]@users.noreply.github.com"
