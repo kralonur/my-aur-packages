@@ -13,7 +13,8 @@ here and reconciles the tracked package files with AUR.
 ```
 packages.toml        # list of packages + upstream sources
 eim-bin/             # mirror of the AUR package directory (tracked files only)
-snander/             # mirror of the AUR package directory (tracked files only)
+snander/             # source build using Arch's libusb
+snander-bin/         # upstream prebuilt binary
 hp-charge-limit-rs/  # mirror of the AUR package directory (tracked files only)
 hp-charge-limit-rs-bin/ # mirror of the AUR package directory (tracked files only)
 tlp-ui-rs/           # mirror of the AUR package directory (tracked files only)
@@ -44,8 +45,8 @@ tlp-ui-rs-bin/       # mirror of the AUR package directory (tracked files only)
   `updpkgsums`, regenerates `.SRCINFO`, then CI commits the change here and
   pushes the updated tracked package files to the AUR package repository.
 
-The `.zip` release artifacts, `pkg/`, `src/`, and `icon.png` are not tracked
-(see `eim-bin/.gitignore`) - only the package recipe is version-controlled.
+The ZIP archives and icon come from the same upstream tag. Only the recipe,
+metadata, desktop entry and `.gitignore` are tracked.
 
 ### snander
 
@@ -55,13 +56,28 @@ The `.zip` release artifacts, `pkg/`, `src/`, and `icon.png` are not tracked
   [aur-updater](https://github.com/kralonur/aur-updater) `source = "github_release"`.
 - **Version detection:** latest non-prerelease GitHub release tag, with the
   `v.` prefix stripped (e.g. `v.1.7.9.3` -> `1.7.9.3`).
-- **Architecture:** `x86_64`.
+- **Architecture:** `x86_64`. The source build links against Arch's `libusb`
+  instead of building the bundled copy.
 - **Mirrored files** under `snander/`:
   - `PKGBUILD`
   - `.SRCINFO`
+  - `system-libusb.patch`
 - **Update path:** when a new release appears, `aur-updater` updates the
   version and checksum, regenerates `.SRCINFO`, then CI commits the change here
   and pushes the updated tracked package files to the AUR package repository.
+
+### snander-bin
+
+- **AUR package:** [`snander-bin`](https://aur.archlinux.org/packages/snander-bin)
+  (prebuilt `x86_64` binary; conflicts with `snander`).
+- **Upstream source and version detection:** same as `snander`. The binary
+  recipe installs `Linux/SNANDer` from the tagged archive without rebuilding it.
+- **Mirrored files** under `snander-bin/`: `PKGBUILD` and `.SRCINFO`.
+
+**USB access for both packages:** Reconnect the CH341A after upgrading.
+The active local session gets access through `uaccess`. For headless use,
+grant the account membership in `uucp` and start a new login session. The
+rules no longer grant write access to every user.
 
 ### hp-charge-limit-rs
 
@@ -154,6 +170,32 @@ all supported source types and fields) and copy the AUR-tracked files
 (`PKGBUILD`, `.SRCINFO`, auxiliary sources, `.gitignore`) into a matching
 directory. Add a short entry to the **Packages** section above describing the
 package and its upstream source.
+
+## Checking a package
+
+Run these commands as a regular user in the package directory after reviewing
+the recipe and installing its dependencies:
+
+```bash
+bash -n PKGBUILD
+makepkg --printsrcinfo | diff -u .SRCINFO -
+makepkg --source
+makepkg --cleanbuild
+(GLOBIGNORE="${PWD##*/}-debug-*.pkg.tar.zst"; namcap PKGBUILD *.pkg.tar.zst)
+```
+
+Use `makepkg --printsrcinfo > .SRCINFO` to refresh changed metadata. Increment
+`pkgrel` when a packaging change affects what users install, not for comments
+or formatting. Reset it to 1 on an upstream version bump.
+
+[Check packages](.github/workflows/check-packages.yml) runs on pull requests.
+It compares the package directories with `packages.toml`, verifies sources for
+all listed architectures, and builds and tests each recipe as an unprivileged
+user in a fresh x86-64 Arch container. Lint the recipes and runtime packages,
+not auto-generated debug packages: their symlinks point into the uninstalled
+main package. Review `namcap` warnings; errors fail the job. This workflow has
+no AUR credentials and does not publish packages.
+Scheduled updates still use the separate AUR Updates workflow.
 
 ## Secrets
 
