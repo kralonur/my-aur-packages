@@ -1,4 +1,4 @@
-# Maintainer: kralonur <18505576+kralonur at users dot noreply dot github dot com>
+# Maintainer: kralonur
 
 pkgname=hp-charge-limit-rs-bin
 pkgver=0.6.4
