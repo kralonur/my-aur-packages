@@ -1,0 +1,75 @@
+name: Check packages
+
+on:
+  pull_request:
+    paths:
+      - '*/*'
+      - 'packages.toml'
+      - '.github/workflows/check-packages.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  recipes:
+    runs-on: ubuntu-24.04
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Match tracked recipes to the update list
+        id: list
+        shell: python
+        run: |
+          import json
+          import os
+          import tomllib
+          from pathlib import Path
+
+          packages = tomllib.loads(Path("packages.toml").read_text())["package"]
+          recipes = sorted(p.parent.name for p in Path(".").glob("*/PKGBUILD"))
+          if sorted(p["name"] for p in packages) != recipes or any(p["path"] != p["name"] for p in packages):
+              raise SystemExit("Each package name and path must match one PKGBUILD directory")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"packages={json.dumps(recipes)}", file=output)
+
+  build:
+    needs: recipes
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.recipes.outputs.packages) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and lint in a fresh Arch container
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          docker run --rm -i -v "$PWD:/repo:ro" -e PACKAGE archlinux:latest bash -euo pipefail <<'ARCH'
+          # Install declared dependencies without sourcing a PKGBUILD as root.
+          mapfile -t deps < <(awk '$1 ~ /^(make|check)?depends(_x86_64)?$/ {
+            sub(/[<>=].*/, "", $3); print $3
+          }' "/repo/$PACKAGE/.SRCINFO" | sort -u)
+          pacman -Syu --noconfirm --needed -- base-devel namcap "${deps[@]}"
+          useradd -m builder
+          runuser -u builder -- bash -euo pipefail <<'BUILD'
+          cd "$HOME"
+          cp -r "/repo/$PACKAGE" recipe
+          cd recipe
+          bash -n PKGBUILD
+          makepkg --printsrcinfo | diff -u .SRCINFO -
+          # The source package step checks downloads for every supported architecture.
+          makepkg --source --noconfirm
+          makepkg --cleanbuild --noconfirm
+          namcap PKGBUILD ./*.pkg.tar.zst 2>&1 | tee ../namcap.log
+          if grep -Eq ' E: |^Error:' ../namcap.log; then exit 1; fi
+          BUILD
+          ARCH
